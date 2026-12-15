@@ -25,7 +25,23 @@ ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/xpu
 RUN pip install torch torchvision --index-url ${TORCH_INDEX_URL}
 
 COPY requirements.txt /tmp/requirements.txt
-RUN pip install -r /tmp/requirements.txt
+# RTMLib and Ultralytics request other wheels that also own cv2. Resolve their
+# dependencies, then install the plan with only the pinned headless contrib wheel.
+RUN <<'BUILD'
+set -e
+pip install --dry-run --report /tmp/plan.json -r /tmp/requirements.txt
+python - <<'PYTHON' > /tmp/wheels.txt
+import json
+
+exclude = {"opencv-python", "opencv-python-headless", "opencv-contrib-python"}
+for item in json.load(open("/tmp/plan.json"))["install"]:
+    package = item["metadata"]
+    if package["name"] not in exclude:
+        print(package["name"] + "==" + package["version"])
+PYTHON
+pip install --no-deps -r /tmp/wheels.txt
+python -c 'import cv2; assert hasattr(cv2, "aruco")'
+BUILD
 
 # Model weights and caches live in /work/models (a volume), so they survive container restarts
 # and the app can run as a non-root user without a home directory.
@@ -35,6 +51,7 @@ ENV TORCH_HOME=/work/models/torch \
 
 WORKDIR /work
 COPY *.py /work/
+COPY keypoints /work/keypoints
 COPY third_party /work/third_party
 
 CMD ["python", "env_check.py", "--out", "/work/out/env_check.json"]

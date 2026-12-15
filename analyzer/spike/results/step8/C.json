@@ -1,0 +1,113 @@
+{
+  "setup": "C",
+  "video": "2026-10-04_s03_C_0083_t425.mp4",
+  "seek_ms": 0,
+  "pts_from_start_ms": 0.0,
+  "size": [
+    3840,
+    2160
+  ],
+  "points": {
+    "near_base_left_double": {
+      "xy": [
+        1242.4919,
+        1737.032
+      ],
+      "method": "edges",
+      "strip_rms_px": [
+        0.223,
+        0.188
+      ]
+    },
+    "near_base_left": {
+      "xy": [
+        1782.6041,
+        1628.2775
+      ],
+      "method": "edges",
+      "strip_rms_px": [
+        0.286,
+        0.174
+      ]
+    },
+    "near_base_right": {
+      "xy": [
+        3192.5795,
+        1377.4822
+      ],
+      "method": "edges",
+      "strip_rms_px": [
+        0.131,
+        0.131
+      ]
+    },
+    "near_base_right_double": {
+      "xy": [
+        3306.423,
+        1357.4548
+      ],
+      "method": "edges",
+      "strip_rms_px": [
+        0.15,
+        0.158
+      ]
+    },
+    "near_service_left": {
+      "xy": [
+        1026.3632,
+        1412.3303
+      ],
+      "method": "edges",
+      "strip_rms_px": [
+        0.117,
+        0.111
+      ]
+    },
+    "near_service_centre": {
+      "xy": [
+        1802.317,
+        1341.4363
+      ],
+      "method": "edges",
+      "strip_rms_px": [
+        0.167,
+        0.108
+      ]
+    },
+    "near_service_right": {
+      "xy": [
+        2299.6341,
+        1305.3495
+      ],
+      "method": "edges",
+      "strip_rms_px": [
+        0.118,
+        0.118
+      ]
+    },
+    "post_left": {
+      "xy": [
+        259.5527,
+        1150.1835
+      ],
+      "method": "cap_midpoint",
+      "strip_rms_px": [
+        0.445,
+        0.112,
+        0.055
+      ]
+    },
+    "post_right": {
+      "xy": [
+        1938.9282,
+        1136.5244
+      ],
+      "method": "cap_midpoint",
+      "strip_rms_px": [
+        0.019,
+        0.017,
+        0.163
+      ]
+    }
+  }
+}
