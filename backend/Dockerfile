@@ -1,10 +1,10 @@
-FROM eclipse-temurin:25-jdk AS build
+# Maven comes with the image (same version as .mvn/wrapper), so the build never downloads Maven itself.
+FROM maven:3.10.2-eclipse-temurin-25 AS build
 WORKDIR /src
-COPY .mvn .mvn
-COPY mvnw pom.xml ./
-RUN ./mvnw -q dependency:go-offline
+COPY pom.xml ./
+RUN mvn -q -B dependency:go-offline
 COPY src src
-RUN ./mvnw -q package -DskipTests
+RUN mvn -q -B package -DskipTests
 
 FROM eclipse-temurin:25-jre
 WORKDIR /app
