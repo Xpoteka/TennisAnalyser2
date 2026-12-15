@@ -9,7 +9,8 @@ Reads `samples.json` (written with the clips, see LABELING.md) and runs, one aft
   pose-speed    every pose candidate on 600 consecutive frames of the first clip (throughput)
   ball          every ball candidate on each ball clip's labeled 500-frame range
 
-Each group includes the CPU baseline (OpenVINO on the CPU). Outputs go to <out-dir>/pose (speed runs in
+Each group includes the CPU baseline (OpenVINO on the CPU). Every run is its own process, so GPU
+memory held by one model (PyTorch-XPU caches it) cannot starve the next. Outputs go to <out-dir>/pose (speed runs in
 pose/speed) and <out-dir>/ball; <out-dir>/sweep.json lists every run with its FPS or its error.
 A failing run is recorded and the sweep continues.
 """
@@ -18,11 +19,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
-import traceback
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import ball_run
 import pose_run
@@ -57,12 +58,16 @@ BALL_COMBOS = [
 ]
 
 
+HERE = Path(__file__).resolve().parent
+ERROR_TAIL_LINES = 15
+
+
 @dataclass(frozen=True)
 class Job:
     group: str
     run_name: str
     out_dir: Path
-    start: Callable[[], Any]
+    argv: tuple[str, ...]  # script and its arguments, run with the current interpreter
 
 
 def load_manifest(samples: Path) -> list[dict[str, Any]]:
@@ -85,7 +90,11 @@ def plan(samples: Path, clips: list[dict[str, Any]], out_dir: Path, models_dir: 
         # Speed runs share run names with label runs, so they get their own folder.
         out = pose_out if group == "pose-labels" else pose_out / "speed"
         cfg = pose_run.RunConfig(video, model, size, runtime, 1280, stride, max_frames, out, models_dir)
-        jobs.append(Job(group, cfg.run_name, out, lambda c=cfg: pose_run.run(c)))
+        argv = ["pose_run.py", "--video", video, "--model", model, "--size", size, "--runtime", runtime,
+                "--imgsz", 1280, "--stride", stride, "--out-dir", out, "--models-dir", models_dir]
+        if max_frames is not None:
+            argv += ["--max-frames", max_frames]
+        jobs.append(Job(group, cfg.run_name, out, tuple(map(str, argv))))
 
     for clip in clips:
         for model, size, runtime in POSE_COMBOS:
@@ -99,9 +108,12 @@ def plan(samples: Path, clips: list[dict[str, Any]], out_dir: Path, models_dir: 
             continue
         start, end = clip["ball_label_frames"]
         for model, runtime, width, precision in BALL_COMBOS:
-            cfg = ball_run.BallConfig(samples / clip["file"], model, runtime, width, precision, start,
-                                      end - start + 1, ball_out, models_dir)
-            jobs.append(Job("ball", cfg.run_name, ball_out, lambda c=cfg: ball_run.run(c)))
+            video, frames = samples / clip["file"], end - start + 1
+            cfg = ball_run.BallConfig(video, model, runtime, width, precision, start, frames, ball_out, models_dir)
+            argv = ["ball_run.py", "--video", video, "--model", model, "--runtime", runtime,
+                    "--inp-width", width, "--precision", precision, "--start-frame", start,
+                    "--max-frames", frames, "--out-dir", ball_out, "--models-dir", models_dir]
+            jobs.append(Job("ball", cfg.run_name, ball_out, tuple(map(str, argv))))
     return jobs
 
 
@@ -109,20 +121,30 @@ def timing_file(job: Job) -> Path:
     return job.out_dir / f"{job.run_name}.timing.json"
 
 
-def execute(jobs: list[Job]) -> list[dict[str, Any]]:
+def run_subprocess(argv: tuple[str, ...]) -> tuple[int, str]:
+    """Run one job in a fresh interpreter; stdout streams through, stderr is kept for the report."""
+    script, *args = argv
+    proc = subprocess.run([sys.executable, str(HERE / script), *args], stderr=subprocess.PIPE, text=True)
+    sys.stderr.write(proc.stderr)
+    return proc.returncode, proc.stderr
+
+
+def execute(jobs: list[Job], runner=None) -> list[dict[str, Any]]:
+    runner = runner or run_subprocess
     results = []
     for i, job in enumerate(jobs, 1):
         print(f"== [{i}/{len(jobs)}] {job.group}: {job.run_name}", flush=True)
-        try:
-            job.start()
-            timing = json.loads(timing_file(job).read_text())
+        code, stderr = runner(job.argv)
+        timing_path = timing_file(job)
+        if code == 0 and timing_path.is_file():
+            timing = json.loads(timing_path.read_text())
             results.append({"group": job.group, "run": job.run_name, "ok": True,
                             "e2e_fps": timing.get("e2e_fps"), "infer_ms": timing.get("infer_ms"),
                             "first_frame_ms": timing.get("first_frame_ms", timing.get("first_window_ms"))})
-        except Exception as exc:  # keep going: one broken combination must not hide the rest
-            traceback.print_exc()
+        else:  # keep going: one broken combination must not hide the rest
+            tail = "\n".join(stderr.strip().splitlines()[-ERROR_TAIL_LINES:]) or "no error output"
             results.append({"group": job.group, "run": job.run_name, "ok": False,
-                            "error": f"{type(exc).__name__}: {exc}"})
+                            "error": f"exit {code}: {tail}"})
     return results
 
 

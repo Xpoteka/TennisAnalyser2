@@ -37,6 +37,7 @@ def test_stride_must_be_positive():
 def test_ultralytics_device_pins_the_openvino_gpu():
     assert pose_run.ultralytics_device("openvino", "GPU.1") == "intel:gpu.1"
     assert pose_run.ultralytics_device("xpu", None) == "xpu:0"
+    assert pose_run.ultralytics_device("cpu", "CPU") == "cpu"
     with pytest.raises(ValueError):
         pose_run.ultralytics_device("openvino", None)
 

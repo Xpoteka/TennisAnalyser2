@@ -116,3 +116,11 @@ def test_main_reports_missing_video_without_traceback(capsys, tmp_path):
                           "--out-dir", str(tmp_path)])
     assert code == 2
     assert "error" in capsys.readouterr().err
+
+
+def test_wasb_config_supports_item_and_attribute_access():
+    cfg = ball_run.AttrDict(ball_run.WASB_HRNET_CFG)
+    assert cfg.MODEL.EXTRA.DECONV.NUM_DECONVS == 0
+    assert cfg["MODEL"]["EXTRA"]["FINAL_CONV_KERNEL"] == 1
+    with pytest.raises(AttributeError):
+        cfg.MISSING
