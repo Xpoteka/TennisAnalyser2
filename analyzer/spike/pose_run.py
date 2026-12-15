@@ -6,7 +6,8 @@ Models:
   yolo11-pose  one-stage: people + 17 COCO keypoints in one pass (Ultralytics)
   rtmpose      top-down: YOLO11 finds people, RTMPose (body7, ONNX via rtmlib) puts keypoints on each crop
 
-Runtimes: `xpu` (PyTorch on the Arc GPU) or `openvino` (the discrete GPU, never the iGPU).
+Runtimes: `xpu` (PyTorch on the Arc GPU), `openvino` (the discrete GPU, never the iGPU) or `cpu`
+(OpenVINO on the CPU, the step 5 baseline).
 RTMPose ships as ONNX only, so it runs on OpenVINO; its YOLO11 person detector uses the same runtime.
 
 Output, under --out-dir:
@@ -30,7 +31,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator, Sequence
 
 MODELS = ("yolo11-pose", "rtmpose")
-RUNTIMES = ("xpu", "openvino")
+RUNTIMES = ("xpu", "openvino", "cpu")
 SIZES = ("m", "l", "x")
 
 # Detections below this raw score are dropped. Deliberately low: the spike keeps uncertain
@@ -87,8 +88,8 @@ class RunConfig:
 
 
 def validate(cfg: RunConfig) -> None:
-    if cfg.model == "rtmpose" and cfg.runtime != "openvino":
-        raise ValueError("rtmpose is only available as ONNX, run it with --runtime openvino")
+    if cfg.model == "rtmpose" and cfg.runtime == "xpu":
+        raise ValueError("rtmpose is only available as ONNX, run it with --runtime openvino or cpu")
     if cfg.model == "rtmpose" and cfg.size not in RTMPOSE_BODY7:
         raise ValueError(f"rtmpose sizes: {sorted(RTMPOSE_BODY7)}")
     if cfg.stride < 1:
@@ -96,9 +97,11 @@ def validate(cfg: RunConfig) -> None:
 
 
 def ultralytics_device(runtime: str, ov_device: str | None) -> str:
-    """Ultralytics device string: `xpu:0`, or `intel:<ov device>` to pin OpenVINO to one GPU."""
+    """Ultralytics device string: `xpu:0`, or `intel:<ov device>` to pin OpenVINO to one device."""
     if runtime == "xpu":
         return "xpu:0"
+    if runtime == "cpu":
+        return "intel:cpu"
     if not ov_device:
         raise ValueError("no OpenVINO device to run on")
     return f"intel:{ov_device.lower()}"
@@ -263,7 +266,7 @@ def run(cfg: RunConfig) -> Path:
         raise FileNotFoundError(f"video not found: {cfg.video}")
     from env_check import OV_DEVICE_ENV, pick_ov_gpu
 
-    ov_device = None
+    ov_device = "CPU" if cfg.runtime == "cpu" else None
     if cfg.runtime == "openvino":
         import openvino as ov
 
