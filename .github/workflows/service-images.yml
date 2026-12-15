@@ -1,0 +1,51 @@
+name: service-images
+
+# Publishes the backend, frontend and analyzer images that the TrueNAS app pulls.
+#   push to main -> ghcr.io/xpoteka/tennis-<service>:main and :sha-<short>
+#   tag v1.2.3   -> :1.2.3, :1.2 and :latest
+# Tests run in ci.yml; this workflow only builds and pushes.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths: ["backend/**", "frontend/**", "analyzer/**", "!analyzer/spike/**", ".github/workflows/service-images.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        service: [backend, frontend, analyzer]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ghcr.io/xpoteka/tennis-${{ matrix.service }}
+          tags: |
+            type=ref,event=branch
+            type=sha,prefix=sha-
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.service }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}

@@ -15,6 +15,9 @@ docker compose up -d --build
 # open http://<host>:8090 – shows backend and database status
 ```
 
+On TrueNAS the stack runs as the custom app `tennis-analyser-app`, built from
+`deploy/truenas-compose.yaml` with the images CI publishes from `main` (`service-images.yml`).
+
 ## What it will do
 
 - **3D replay** of each rally in the browser: free camera, slow motion, synced with the videos.
