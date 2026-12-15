@@ -101,7 +101,8 @@ def ultralytics_device(runtime: str, ov_device: str | None) -> str:
     if runtime == "xpu":
         return "xpu:0"
     if runtime == "cpu":
-        return "cpu"  # with an OpenVINO IR loaded, Ultralytics runs it on the OpenVINO CPU plugin
+        # Explicit OpenVINO CPU: plain "cpu" lets Ultralytics pick OpenVINO "AUTO", which uses the GPU.
+        return "intel:cpu"
     if not ov_device:
         raise ValueError("no OpenVINO device to run on")
     return f"intel:{ov_device.lower()}"
@@ -176,10 +177,11 @@ def load_yolo(name: str, cfg: RunConfig):
     weights = cfg.models_dir / f"{name}.pt"
     model = YOLO(str(weights))
     if cfg.runtime in ("openvino", "cpu"):
-        # Ultralytics recognises an OpenVINO export only by the `_openvino_model` suffix.
-        ir_dir = cfg.models_dir / f"{name}_{cfg.imgsz}_openvino_model"
+        # Ultralytics recognises an OpenVINO export only by the `_openvino_model` suffix. FP32, like
+        # the XPU runs, so the parity check compares runtimes and not precisions.
+        ir_dir = cfg.models_dir / f"{name}_{cfg.imgsz}_fp32_openvino_model"
         if not ir_dir.exists():
-            exported = Path(model.export(format="openvino", half=True, imgsz=cfg.imgsz))
+            exported = Path(model.export(format="openvino", half=False, imgsz=cfg.imgsz))
             exported.rename(ir_dir)
         model = YOLO(str(ir_dir), task="pose" if "pose" in name else "detect")
     return model
@@ -287,7 +289,7 @@ def run(cfg: RunConfig) -> Path:
     meta = {
         "run": cfg.run_name, "video": str(cfg.video), "video_info": video_info(cfg.video),
         "model": cfg.model, "size": cfg.size, "runtime": cfg.runtime, "device": device,
-        "imgsz": cfg.imgsz, "stride": cfg.stride, "keypoint_format": "coco17 [x, y, score_raw]",
+        "imgsz": cfg.imgsz, "stride": cfg.stride, "precision": "fp32", "keypoint_format": "coco17 [x, y, score_raw]",
         "scores_calibrated": False, "min_box_score": MIN_BOX_SCORE, "versions": versions(),
     }
     infer = build_yolo_pose(cfg, device) if cfg.model == "yolo11-pose" else build_rtmpose(cfg, device, ov_device)
