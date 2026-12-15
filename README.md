@@ -5,7 +5,15 @@ baseline, upload it from your phone, and get back a **3D reconstruction** of eve
 players as animated 3D bodies and the ball's real 3D flight on a metric court. Shots, speeds,
 bounces, statistics, technique feedback and (later) the score are all measured from that 3D scene.
 
-> **Status:** Phase 0 – GPU spike. Nothing usable yet beyond the spike scripts in `analyzer/spike/`.
+> **Status:** Phase 0 – skeleton (health checks only) and GPU spike scripts in `analyzer/spike/`.
+
+## Run it
+
+```bash
+cp .env.example .env        # set DB_PASSWORD
+docker compose up -d --build
+# open http://<host>:8090 – shows backend and database status
+```
 
 ## What it will do
 

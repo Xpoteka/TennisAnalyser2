@@ -1,0 +1,4 @@
+.venv/
+spike/
+tests/
+__pycache__/
