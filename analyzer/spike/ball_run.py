@@ -33,7 +33,7 @@ from typing import Any, Callable, Iterable, Iterator, Sequence
 from pose_run import load_yolo, ultralytics_device, versions
 
 MODELS = ("wasb", "tracknetv2", "yolo-ball")
-RUNTIMES = ("xpu", "openvino")
+RUNTIMES = ("xpu", "openvino", "cpu")
 PRECISIONS = ("fp32", "fp16")
 INPUT_WIDTHS = (512, 1024, 1536)  # 16:9, so heights 288 / 576 / 864
 
@@ -357,7 +357,7 @@ def run(cfg: BallConfig) -> Path:
     from env_check import OV_DEVICE_ENV, pick_ov_gpu
     from pose_run import video_info
 
-    ov_device = None
+    ov_device = "CPU" if cfg.runtime == "cpu" else None
     if cfg.runtime == "openvino":
         import openvino as ov
 

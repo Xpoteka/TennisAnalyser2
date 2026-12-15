@@ -130,6 +130,29 @@ Output per run, in `out/ball/`:
   `ball` is null when no candidate passes the heatmap threshold; nothing is interpolated.
 - `<run>.timing.json`: first-window time (compilation), mean inference ms per frame and FPS.
 
+## Step 5: benchmark sweep, parity check, CPU baseline
+
+`sweep.py` runs every pose and ball candidate over the clips listed in `samples/samples.json`
+(written with the clips; see `LABELING.md`):
+
+| Group | What | Why |
+| --- | --- | --- |
+| `pose-labels` | each clip, every 60th frame from 0 | exactly the pose label frames, input for step 6 |
+| `pose-speed` | 600 consecutive frames of the first clip | throughput |
+| `ball` | each ball clip's labeled 500-frame range | input for step 6, throughput |
+
+Every group includes the CPU baseline (`--runtime cpu`, OpenVINO on the CPU). In the TrueNAS app:
+
+```
+python sweep.py --samples /work/samples --out-dir /work/out --models-dir /work/models
+python parity.py --out-dir /work/out
+```
+
+`sweep.json` lists each run's FPS or error. `parity.py` compares the runtimes of the same model
+frame by frame (keypoint and ball distance in px, ball/no-ball agreement) and writes `parity.json`.
+Proposed gate for fp32 pairs: pose median ≤ 1 px and p95 ≤ 4 px with ≥ 99% of players matched;
+ball ≥ 99% agreement and p95 ≤ 2 px. fp16 pairs are reported, not gated.
+
 ### Tests
 
 ```bash
