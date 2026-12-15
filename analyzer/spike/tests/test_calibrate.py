@@ -142,3 +142,21 @@ def test_run_from_clicks_checks_pts_and_draws_overlay(tmp_path, monkeypatch):
     (tmp_path / "X.json").write_text(json.dumps(record))
     with pytest.raises(ValueError, match="Frame mismatch"):
         calibrate.run(tmp_path, out, points_dir=tmp_path)
+
+
+
+def test_leave_one_out_is_near_zero_for_exact_points():
+    views = [view(c) for c in CENTRES]
+    for setup in calibrate.leave_one_out(views, SIZE):
+        assert setup["loo_median_px"] < 1e-3
+        assert len(setup["loo_error_px"]) == len(POINTS)
+
+
+def test_leave_one_out_exceeds_in_sample_error_with_noise():
+    rng = np.random.default_rng(0)
+    views = [view(c) for c in CENTRES]
+    for _, uv in views:
+        uv += rng.normal(0, 2, uv.shape)
+    fit = calibrate.calibrate(views, SIZE)
+    for in_sample, held_out in zip(fit["setups"], calibrate.leave_one_out(views, SIZE)):
+        assert held_out["loo_median_px"] > in_sample["median_px"]

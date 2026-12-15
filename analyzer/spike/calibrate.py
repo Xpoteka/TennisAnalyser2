@@ -142,6 +142,37 @@ def overlay(image, camera, setup, points):
     return image
 
 
+def leave_one_out(views, size, fixed=None):
+    """Held-out error per setup: refit without one point, project that point, repeat for all.
+
+    The in-sample error flatters a fit with few points; this is what the gate is applied to.
+    """
+    out = []
+    for i, (xyz, uv) in enumerate(views):
+        errors = []
+        for j in range(len(xyz)):
+            keep = np.arange(len(xyz)) != j
+            subset = list(views)
+            subset[i] = (xyz[keep], uv[keep])
+            try:
+                report = calibrate(subset, size, fixed)
+            except ValueError:
+                errors.append(None)  # cannot fit without this point: no held-out value, not a guess
+                continue
+            setup = report["setups"][i]
+            r = np.array(setup["rvec_rad"])
+            t = -cv2.Rodrigues(r)[0] @ np.array(setup["position_m"])
+            projected = cv2.projectPoints(xyz[j:j + 1], r, t, np.array(report["K"]),
+                                          np.array(report["distortion"]))[0].ravel()
+            errors.append(float(np.linalg.norm(projected - uv[j])))
+        values = [e for e in errors if e is not None]
+        median = float(np.median(values)) if values else None
+        out.append({"loo_error_px": errors, "loo_median_px": median,
+                    "loo_max_px": max(values) if values else None,
+                    "passes_4k": None if median is None or size != (3840, 2160) else median <= 3})
+    return out
+
+
 def run(samples, out, strips=None, points_dir=None):
     out.mkdir(parents=True, exist_ok=True)
     manifest = json.loads((samples / "samples.json").read_text())
@@ -172,12 +203,18 @@ def run(samples, out, strips=None, points_dir=None):
     sizes = {tuple(d["size"]) for d in data.values()}
     if len(sizes) != 1:
         raise ValueError("Expected one image size")
-    report = calibrate(views, sizes.pop())
+    size = sizes.pop()
+    report = calibrate(views, size)
+    # Gate on held-out error; the in-sample pass flag is kept under its own name.
+    for setup, held_out in zip(report["setups"], leave_one_out(views, size)):
+        setup["passes_4k_in_sample"] = setup.pop("passes_4k")
+        setup.update(held_out)
     camera = np.array(report["K"]), np.array(report["distortion"])
     report["setups"] = dict(zip(data, report["setups"]))
     for name, record in data.items():
         setup = report["setups"][name]
         setup["error_px"] = dict(zip(record["points"], setup["error_px"]))
+        setup["loo_error_px"] = dict(zip(record["points"], setup["loo_error_px"]))
         image, pts = frame(samples / record["video"], record["seek_ms"])
         if list(image.shape[1::-1]) != record["size"] or abs(pts - record["pts_from_start_ms"]) > 0.01:
             raise ValueError(f"Frame mismatch for {name}")

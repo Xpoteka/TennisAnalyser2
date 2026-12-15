@@ -75,6 +75,19 @@
       },
       "median_px": 0.6551641473131169,
       "max_px": 3.343472189774863,
+      "passes_4k_in_sample": true,
+      "loo_error_px": {
+        "near_base_left_double": 2.6325205081928793,
+        "near_base_left": 1.2852292307571005,
+        "near_base_right": 2.3532854423198404,
+        "near_base_right_double": 1.0294237984778474,
+        "near_service_left": 1.5903413592884734,
+        "near_service_centre": 4.211103693647275,
+        "near_service_right": 0.43100004466553615,
+        "post_right": 2.168328669105999
+      },
+      "loo_median_px": 1.879335014197236,
+      "loo_max_px": 4.211103693647275,
       "passes_4k": true
     },
     "B": {
@@ -113,7 +126,21 @@
       },
       "median_px": 1.917418728587491,
       "max_px": 5.964967515580349,
-      "passes_4k": true
+      "passes_4k_in_sample": true,
+      "loo_error_px": {
+        "near_base_left_double": 3.981973671196781,
+        "near_base_left": 6.456536096295884,
+        "near_base_right": 0.7594564354913806,
+        "near_base_right_double": 0.8295783268212933,
+        "near_service_left": 8.721675140854785,
+        "near_service_centre": 0.9875837892243965,
+        "near_service_right": 2.1703004425619628,
+        "post_left": 5.943005507862807,
+        "post_right": 4.203698795499872
+      },
+      "loo_median_px": 3.981973671196781,
+      "loo_max_px": 8.721675140854785,
+      "passes_4k": false
     },
     "C": {
       "rvec_rad": [
@@ -151,7 +178,21 @@
       },
       "median_px": 2.7960529241799605,
       "max_px": 3.2421126798569424,
-      "passes_4k": true
+      "passes_4k_in_sample": true,
+      "loo_error_px": {
+        "near_base_left_double": 8.141466229277885,
+        "near_base_left": 5.570443319202158,
+        "near_base_right": 2.847282283935844,
+        "near_base_right_double": 2.80134647862813,
+        "near_service_left": 0.6651536761424643,
+        "near_service_centre": 3.523184596253899,
+        "near_service_right": 3.7164994504044975,
+        "post_left": 4.170952074748252,
+        "post_right": 4.726470879271662
+      },
+      "loo_median_px": 3.7164994504044975,
+      "loo_max_px": 8.141466229277885,
+      "passes_4k": false
     },
     "D": {
       "rvec_rad": [
@@ -188,7 +229,20 @@
       },
       "median_px": 2.3183204062490006,
       "max_px": 3.516531622327377,
-      "passes_4k": true
+      "passes_4k_in_sample": true,
+      "loo_error_px": {
+        "near_base_left_double": 7.380835128490739,
+        "near_base_left": 5.5319391849160455,
+        "near_base_right": 2.2847645244732493,
+        "near_base_right_double": 3.644661380093244,
+        "near_service_left": 1.3468405970135255,
+        "near_service_centre": 4.564258541387944,
+        "near_service_right": 2.98968175832625,
+        "post_right": 3.68338049692533
+      },
+      "loo_median_px": 3.664020938509287,
+      "loo_max_px": 7.380835128490739,
+      "passes_4k": false
     }
   }
 }

@@ -155,16 +155,22 @@ ball ≥ 99% agreement and p95 ≤ 2 px. fp16 pairs are reported, not gated.
 
 ## Step 8 – camera calibration from the court
 
-**All four setups pass the median ≤ 3 px gate on the measured points at 3840×2160.**
-These are four separate clips of one DJI Osmo Pocket 3 at one low height. The same lens
-and recording mode share a focal length of **2249.6 ± 7.5 px** across all four fits.
+**Held out, only setup A passes the median ≤ 3 px gate at 3840×2160; B, C and D miss it by
+0.7–1 px.** In-sample all four are below 3 px, but with 8–9 points per view that flatters the fit,
+so the gate is applied to the leave-one-out error: refit without one point, project it, repeat
+for every point. These are four separate clips of one DJI Osmo Pocket 3 at one low height. The
+same lens and recording mode share a focal length of **2249.6 ± 7.5 px** across all four fits.
 
-| Setup / overlay | Points | Median (px) | Max (px) | Camera height (m) | Gate |
+| Setup / overlay | Points | In-sample median (max) px | Held-out median (max) px | Camera height (m) | Gate (held out) |
 | --- | ---: | ---: | ---: | ---: | --- |
-| [A](results/step8/A.png) | 8 | 0.66 | 3.34 | 1.275 ± 0.011 | Pass |
-| [B](results/step8/B.png) | 9 | 1.92 | 5.96 | 1.277 ± 0.010 | Pass |
-| [C](results/step8/C.png) | 9 | 2.80 | 3.24 | 1.266 ± 0.009 | Pass |
-| [D](results/step8/D.png) | 8 | 2.32 | 3.52 | 1.268 ± 0.010 | Pass |
+| [A](results/step8/A.png) | 8 | 0.66 (3.34) | 1.88 (4.21) | 1.275 ± 0.011 | Pass |
+| [B](results/step8/B.png) | 9 | 1.92 (5.96) | 3.98 (8.72) | 1.277 ± 0.010 | Fail |
+| [C](results/step8/C.png) | 9 | 2.80 (3.24) | 3.72 (8.14) | 1.266 ± 0.009 | Fail |
+| [D](results/step8/D.png) | 8 | 2.32 (3.52) | 3.66 (7.38) | 1.268 ± 0.010 | Fail |
+
+Likely cause: too few points, all on the near half, at a shallow angle from 1.27 m. More
+constraints (far-side intersections, ChArUco intrinsics, a higher camera) should bring the
+held-out error down; to be re-measured with the two-camera recording.
 
 The PNGs are half size. Yellow traces the projected court and both posts, magenta rings
 mark observations. The left cap is clipped in A and hidden by netting in D. The mesh obscures
@@ -172,7 +178,7 @@ far-side junctions, so only the seven near-side intersections and visible caps w
 No points were dropped based on residuals. B's largest miss is the near left service corner.
 Shallow angles make these intersections sensitive to small edge shifts.
 
-**Limits.** The table measures in-sample Euclidean error. In A the projected left post is
+**Limits.** In A the projected left post is
 visibly to the right of the partly visible real post. Accuracy at the image edges or across the
 net is unverified. The ± values are local one-standard-deviation estimates from the joint
 Jacobian, assuming independent, equal-variance pixel errors. They exclude systematic errors
