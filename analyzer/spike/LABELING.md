@@ -20,20 +20,29 @@ spike's `samples/` folder unchanged so frame numbers stay identical.
 Pick stretches with real rallies, including serves, net play and moments where the ball is hidden
 behind a player.
 
-## Tool: CVAT
+## Tool: CVAT (already set up)
 
-Use [CVAT](https://www.cvat.ai). The free cloud version works; self-host it if you'd rather not
-upload your footage.
+CVAT runs on the NAS as the TrueNAS app `cvat` (`deploy/cvat-compose.yaml`):
+**http://10.10.10.47:30180**, user `tennis`. The password is in `~/.config/cvat/password` on the
+dev VM. Ask Claude for it, and change it under the user menu if you like.
 
-1. Create one **task per clip** and upload the original 4K60 file. Leave **frame step at 1 and
-   start frame at 0**, so CVAT's frame numbers match the scripts' frame numbers. If you cut the
-   clip first, upload the cut file and use that same file in `samples/`.
-2. Add two labels:
-   - `ball`, type **Points**
-   - `player`, type **Skeleton**, with the 17 COCO keypoints in this order: nose, left_eye,
-     right_eye, left_ear, right_ear, left_shoulder, right_shoulder, left_elbow, right_elbow,
-     left_wrist, right_wrist, left_hip, right_hip, left_knee, right_knee, left_ankle, right_ankle.
-     "Left" means the player's own left, not the left of the image.
+The project **Tennis spike labels** is ready, with the labels `ball` (points) and `player` (skeleton,
+17 COCO keypoints; "left" is the player's own left). It has one task per clip and kind:
+
+| Task | Frames shown | Job |
+| --- | --- | --- |
+| `<clip> ball` | the 500 frames of the clip's ball range, in a row | label every frame |
+| `<clip> pose` | every 60th frame only (17–37 frames) | label both players on each frame |
+
+There are four ball tasks; `2026-10-04_s02_B_0082_t46 ball` is the optional fourth run. CVAT counts
+frames from 0 inside each task. The export converts them back to the video's frame numbers, so
+ignore the frame number CVAT shows.
+
+Workflow per task: open the job, label, **Save** (Ctrl+S) often. When the task is done, set the job
+state to **completed** (Menu → Change job state). Only completed tasks are exported.
+
+Handy keys: F / D for next/previous frame, N to start a new shape (pick `ball` and the Points shape,
+or `player` and Skeleton), Ctrl+Z to undo. Zoom with the mouse wheel to place the ball exactly.
 
 ## Ball rules
 
@@ -56,12 +65,12 @@ upload your footage.
 
 ## Export and hand-off
 
-| Set | CVAT export format | Save as |
-| --- | --- | --- |
-| Ball | CVAT for video 1.1 | `/mnt/HDDs/tennis/labels/<clip>.ball.xml` |
-| Pose | COCO Keypoints 1.0 | `/mnt/HDDs/tennis/labels/<clip>.pose.json` |
+No manual export: say "labels done", and Claude runs
 
-`<clip>` is the video's file name without its extension, exactly as it appears in `samples/`.
+    python cvat_labels.py export --out-dir /mnt/HDDs/tennis/labels
+
+It writes `<clip>.ball.json` and `<clip>.pose.json` with video frame numbers (format in the
+docstring of `cvat_labels.py`). `<clip>` is the video's file name without its extension.
 
 Don't pre-label with any of the models being tested (YOLO11-Pose, RTMPose, TrackNet, WASB).
 Correcting a model's output biases the labels towards that model's mistakes.
