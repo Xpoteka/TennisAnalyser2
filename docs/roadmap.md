@@ -22,8 +22,9 @@ Every phase ends with something I can use on my phone, plus tests.
 - [x] Step 3 – pose runs (YOLO11-Pose, RTMPose; XPU + OpenVINO)
 - [x] Step 4 – ball runs (WASB, TrackNetV2, YOLO baseline)
 - [x] Step 5 – benchmark sweep, parity check, CPU baseline (`analyzer/spike/results/step5/`)
-- [ ] Step 6 – accuracy, reliability curves, coverage at 95% precision
-- [ ] Step 7 – `RESULTS.md` and decision entry
+- [x] Step 6 – accuracy, reliability curves, coverage at 95% precision (`analyzer/spike/results/step6/`)
+- [x] Step 7 – `RESULTS.md` and decision entry: pose gates pass (RTMPose x); ball coverage gate
+  fails in 2D (16% vs 60%), re-measured in step 9 with two views
 
 **Part C – 3D spike** (plan: `docs/spike-3d.md`)
 - [ ] Step 8 – calibrate both cameras from the court; reprojection error per camera

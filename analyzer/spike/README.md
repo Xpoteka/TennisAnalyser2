@@ -153,6 +153,20 @@ frame by frame (keypoint and ball distance in px, ball/no-ball agreement) and wr
 Proposed gate for fp32 pairs: pose median ≤ 1 px and p95 ≤ 4 px with ≥ 99% of players matched;
 ball ≥ 99% agreement and p95 ≤ 2 px. fp16 pairs are reported, not gated.
 
+## Step 6: accuracy, reliability curves, coverage at 95% precision
+
+`evaluate.py` scores the step 5 outputs against the hand labels (`LABELING.md`) and fits the
+score → confidence mapping (isotonic regression, half the frames to fit, the other half to test).
+The metric definitions are in the module docstring; the findings are in [RESULTS.md](RESULTS.md).
+
+```bash
+python evaluate.py --labels /mnt/HDDs/tennis/labels --out-dir /mnt/HDDs/tennis/spike-out \
+  --results results/step6
+```
+
+It needs only the dev requirements and runs on the CPU in a few seconds. `results/step6/` holds
+`results.json` and one reliability plot per model.
+
 ## Step 8 – camera calibration from the court
 
 **Held out, only setup A passes the median ≤ 3 px gate at 3840×2160; B, C and D miss it by

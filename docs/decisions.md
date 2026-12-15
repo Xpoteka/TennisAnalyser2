@@ -3,6 +3,18 @@
 Short log. Newest first. Format: date – decision – reason.
 Entries marked *(pending spike)* are the working plan until the Phase 0 spike confirms or replaces them.
 
+- 2026-12-16 – **2D pose = RTMPose x** (YOLO11x person detector + RTMPose body7 x, OpenVINO on the B70) –
+  passes the near-player gates (wrists + elbows PCK@0.1 98%, 92% on hand-made skeletons only; 93% of
+  them shown at ≥ 0.95 confidence, 99% of those right) and finds the far player in every labelled
+  frame; YOLO11-pose is faster but never finds the far player. Details: `analyzer/spike/RESULTS.md`.
+- 2026-12-16 – **2D ball = WASB at 1024 px on OpenVINO, ball gate not met in 2D** – best coverage at 95%
+  precision (16% vs. the 60% gate) and no invented balls at 0.95, but still-lying balls and the far court
+  defeat every single-view model. The gate is re-measured on 3D-consistent detections in step 9; no
+  ball is shown as fact from 2D alone.
+- 2026-12-16 – Runtime is chosen on speed only – XPU and OpenVINO agree to 0.7–1.1 px (pose) and
+  exactly (ball).
+- 2026-12-16 – Confidence = isotonic regression from raw score, fitted per model on held-out labels
+  (half to fit, half to test) – 0.95 means 95% right on that test half; refit per camera setup.
 - 2026-12-15 – **3D-first analysis**: the core output is a metric 3D scene (court frame, both players as
   body models, ball as a 3D trajectory); 2D overlays are projections of it – true joint angles, real
   ball speed and bounce points, view-independent shot features, free-camera replay.
