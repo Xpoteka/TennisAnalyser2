@@ -77,3 +77,21 @@ docstring of `cvat_labels.py`). `<clip>` is the video's file name without its ex
 
 Don't pre-label with any of the models being tested (YOLO11-Pose, RTMPose, TrackNet, WASB).
 Correcting a model's output biases the labels towards that model's mistakes.
+
+## How the 2026-10-04 labels were made
+
+Exported on 2026-12-15 to `/mnt/HDDs/tennis/labels/` (8 files).
+
+| Set | Count | Made by |
+| --- | --- | --- |
+| Ball | A 491, B 384, C 493, D 215 points (frames with a visible ball in each 500-frame run) | clicked by hand in CVAT; checked for points that leave the ball's path or stay put while it moves, fixed by hand |
+| Pose | 190 skeletons on 95 frames, both players | A frames 0–3 and the far player on A frame 30 by hand; all others pre-labelled with ViTPose+ large (`usyd-community/vitpose-plus-large`, person boxes from RT-DETR `PekingU/rtdetr_r50vd_coco_o365`), then reviewed and corrected by hand. In B and D no point was moved. |
+
+ViTPose is not one of the models under test, so the pre-labels do not favour YOLO11-Pose or RTMPose,
+but pose accuracy is measured against labels that lean towards ViTPose where the reviewer accepted
+its output. On the 8 hand-made skeletons ViTPose was 2–8 px (1–2 % of body height) off for most
+keypoints, with single misses up to 260 px (a wrist). No keypoint is flagged *occluded*, so only
+"labelled vs. not labelled" is usable, not visible vs. occluded.
+
+The first labelling round used CVAT's 960×540 video preview, in which the ball could freeze for a few
+frames; those points were found and corrected on the full-resolution frames.
