@@ -66,6 +66,19 @@ WASB_HRNET_CFG = {
 }
 
 
+class AttrDict(dict):
+    """The vendored WASB code reads its config both as cfg["MODEL"] and as cfg.MODEL."""
+
+    def __init__(self, data):
+        super().__init__({k: AttrDict(v) if isinstance(v, dict) else v for k, v in data.items()})
+
+    def __getattr__(self, name):
+        try:
+            return self[name]
+        except KeyError:
+            raise AttributeError(name) from None
+
+
 @dataclass
 class BallConfig:
     video: Path
@@ -178,7 +191,7 @@ def build_heatmap_model(name: str):
 
     if name == "wasb":
         from third_party.wasb.hrnet import HRNet
-        net = HRNet(WASB_HRNET_CFG)
+        net = HRNet(AttrDict(WASB_HRNET_CFG))
     else:
         from third_party.wasb.unet2d import TrackNetV2
         net = TrackNetV2(FRAMES_IN * 3, FRAMES_IN, bilinear=True, halve_channel=False)

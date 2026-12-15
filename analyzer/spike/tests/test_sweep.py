@@ -44,13 +44,20 @@ def test_plan_covers_labels_speed_and_ball_ranges(tmp_path):
     assert speed.out_dir == tmp_path / "out" / "pose" / "speed"
 
 
-def test_ball_runs_cover_exactly_the_labeled_range(tmp_path, monkeypatch):
+def test_ball_runs_cover_exactly_the_labeled_range(tmp_path):
     manifest(tmp_path, CLIPS)
-    seen = []
-    monkeypatch.setattr(ball_run, "run", lambda cfg: seen.append((cfg.start_frame, cfg.max_frames)))
     jobs = [j for j in sweep.plan(tmp_path, sweep.load_manifest(tmp_path), tmp_path, tmp_path) if j.group == "ball"]
-    jobs[0].start()
-    assert seen == [(100, 500)]
+    argv = jobs[0].argv
+    assert argv[0] == "ball_run.py"
+    assert argv[argv.index("--start-frame") + 1] == "100"
+    assert argv[argv.index("--max-frames") + 1] == "500"
+
+
+def test_job_argv_parses_to_the_planned_config(tmp_path):
+    manifest(tmp_path, CLIPS)
+    for job in sweep.plan(tmp_path, sweep.load_manifest(tmp_path), tmp_path / "out", tmp_path / "m"):
+        module = pose_run if job.argv[0] == "pose_run.py" else ball_run
+        assert module.parse_args(list(job.argv[1:])).run_name == job.run_name
 
 
 def test_missing_clip_is_reported(tmp_path):
@@ -64,16 +71,25 @@ def test_sweep_keeps_going_after_a_failure(tmp_path, monkeypatch):
     manifest(tmp_path, CLIPS)
     out = tmp_path / "out"
 
-    def fake_pose(cfg):
+    def fake_runner(argv):
+        cfg = pose_run.parse_args(list(argv[1:]))
         if cfg.runtime == "cpu":
-            raise RuntimeError("no CPU plugin")
+            return 1, "Traceback ...\nRuntimeError: no CPU plugin"
         cfg.out_dir.mkdir(parents=True, exist_ok=True)
         (cfg.out_dir / f"{cfg.run_name}.timing.json").write_text(json.dumps({"e2e_fps": 9.0, "infer_ms": 50}))
+        return 0, ""
 
-    monkeypatch.setattr(pose_run, "run", fake_pose)
+    monkeypatch.setattr(sweep, "run_subprocess", fake_runner)
     code = sweep.main(["--samples", str(tmp_path), "--out-dir", str(out), "--only", "pose-speed"])
     results = json.loads((out / "sweep.json").read_text())
     assert code == 1
     assert len(results) == len(sweep.POSE_COMBOS)
-    assert sum(not r["ok"] for r in results) == 2
+    failed = [r for r in results if not r["ok"]]
+    assert len(failed) == 2 and "no CPU plugin" in failed[0]["error"]
     assert results[0]["e2e_fps"] == 9.0
+
+
+def test_a_run_without_timing_file_counts_as_failed(tmp_path):
+    job = sweep.Job("ball", "x", tmp_path, ("ball_run.py",))
+    [result] = sweep.execute([job], runner=lambda argv: (0, ""))
+    assert not result["ok"]

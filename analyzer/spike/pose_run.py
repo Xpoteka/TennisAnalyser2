@@ -101,7 +101,7 @@ def ultralytics_device(runtime: str, ov_device: str | None) -> str:
     if runtime == "xpu":
         return "xpu:0"
     if runtime == "cpu":
-        return "intel:cpu"
+        return "cpu"  # with an OpenVINO IR loaded, Ultralytics runs it on the OpenVINO CPU plugin
     if not ov_device:
         raise ValueError("no OpenVINO device to run on")
     return f"intel:{ov_device.lower()}"
@@ -175,8 +175,9 @@ def load_yolo(name: str, cfg: RunConfig):
 
     weights = cfg.models_dir / f"{name}.pt"
     model = YOLO(str(weights))
-    if cfg.runtime == "openvino":
-        ir_dir = cfg.models_dir / f"{name}_openvino_{cfg.imgsz}"
+    if cfg.runtime in ("openvino", "cpu"):
+        # Ultralytics recognises an OpenVINO export only by the `_openvino_model` suffix.
+        ir_dir = cfg.models_dir / f"{name}_{cfg.imgsz}_openvino_model"
         if not ir_dir.exists():
             exported = Path(model.export(format="openvino", half=True, imgsz=cfg.imgsz))
             exported.rename(ir_dir)
