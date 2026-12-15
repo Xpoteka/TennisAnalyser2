@@ -4,6 +4,12 @@ These labels are the ground truth for the spike. Every accuracy number and every
 calibration is measured against them, so they must show only what you can actually see. Total
 effort is about 2–3 hours, and it can be split over several sessions.
 
+## The clips
+
+The current clips are in Nextcloud, `Dokumente/Tennis/Aufnahmen/Samples/`. `samples.json` there lists,
+per clip, the frame range for the ball run and the frames for pose labels. Copy the clips to the
+spike's `samples/` folder unchanged so frame numbers stay identical.
+
 ## What to label
 
 | Set | Frames | Taken from |

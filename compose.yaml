@@ -1,0 +1,48 @@
+# Tennis Analyser – all services.  `docker compose up -d`, then open http://<host>:${WEB_PORT:-8090}
+# Settings come from .env (see .env.example). The GPU spike has its own compose file in analyzer/spike/.
+name: tennis-analyser
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: tennis
+      POSTGRES_USER: tennis
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - ${DATA_DIR:-./data}/postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tennis -d tennis"]
+      interval: 5s
+      retries: 12
+    restart: unless-stopped
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.57
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333"]
+    volumes:
+      - ${DATA_DIR:-./data}/seaweedfs:/data
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/tennis
+      DB_USER: tennis
+      DB_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  analyzer:
+    build: ./analyzer
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${WEB_PORT:-8090}:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
