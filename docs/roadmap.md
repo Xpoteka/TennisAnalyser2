@@ -21,12 +21,14 @@ Every phase ends with something I can use on my phone, plus tests.
   - [ ] two-camera recording (simultaneous, both net posts visible, second height) – needed for part C
 - [x] Step 3 – pose runs (YOLO11-Pose, RTMPose; XPU + OpenVINO)
 - [x] Step 4 – ball runs (WASB, TrackNetV2, YOLO baseline)
-- [ ] Step 5 – benchmark sweep, parity check, CPU baseline
+- [x] Step 5 – benchmark sweep, parity check, CPU baseline (`analyzer/spike/results/step5/`)
 - [ ] Step 6 – accuracy, reliability curves, coverage at 95% precision
 - [ ] Step 7 – `RESULTS.md` and decision entry
 
 **Part C – 3D spike** (plan: `docs/spike-3d.md`)
 - [ ] Step 8 – calibrate both cameras from the court; reprojection error per camera
+  - [x] single-camera version on the 4 sample setups (`results/step8/`): held-out median 1.9–4.0 px,
+    A passes, B–D miss the 3 px gate; to be re-measured with the two-camera recording
 - [ ] Step 9 – 3D ball: triangulate + physics fit on one rally, with sub-frame offset
 - [ ] Step 10 – 3D body: SAM 3D Body / GVHMR / NLF on XPU, then two-view fit on the near player
 - [ ] Step 11 – export one rally as GLB, open it in a throwaway three.js page
