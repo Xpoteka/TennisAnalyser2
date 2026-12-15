@@ -153,14 +153,82 @@ frame by frame (keypoint and ball distance in px, ball/no-ball agreement) and wr
 Proposed gate for fp32 pairs: pose median ≤ 1 px and p95 ≤ 4 px with ≥ 99% of players matched;
 ball ≥ 99% agreement and p95 ≤ 2 px. fp16 pairs are reported, not gated.
 
-### Tests
+## Step 8 – camera calibration from the court
+
+**All four setups pass the median ≤ 3 px gate on the measured points at 3840×2160.**
+These are four separate clips of one DJI Osmo Pocket 3 at one low height. The same lens
+and recording mode share a focal length of **2249.6 ± 7.5 px** across all four fits.
+
+| Setup / overlay | Points | Median (px) | Max (px) | Camera height (m) | Gate |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [A](results/step8/A.png) | 8 | 0.66 | 3.34 | 1.275 ± 0.011 | Pass |
+| [B](results/step8/B.png) | 9 | 1.92 | 5.96 | 1.277 ± 0.010 | Pass |
+| [C](results/step8/C.png) | 9 | 2.80 | 3.24 | 1.266 ± 0.009 | Pass |
+| [D](results/step8/D.png) | 8 | 2.32 | 3.52 | 1.268 ± 0.010 | Pass |
+
+The PNGs are half size. Yellow traces the projected court and both posts, magenta rings
+mark observations. The left cap is clipped in A and hidden by netting in D. The mesh obscures
+far-side junctions, so only the seven near-side intersections and visible caps were used.
+No points were dropped based on residuals. B's largest miss is the near left service corner.
+Shallow angles make these intersections sensitive to small edge shifts.
+
+**Limits.** The table measures in-sample Euclidean error. In A the projected left post is
+visibly to the right of the partly visible real post. Accuracy at the image edges or across the
+net is unverified. The ± values are local one-standard-deviation estimates from the joint
+Jacobian, assuming independent, equal-variance pixel errors. They exclude systematic errors
+in lens model, paint, post positions and cap heights. Confidence remains null without independent
+ground truth. Step 8 still needs a second height and a simultaneous second camera. Steps 9–11
+need synchronized views of the same rally for two-view reconstruction and export.
+
+### Reproduce from this directory
+
+Use a clean Python 3.12 environment. The spike Dockerfile filters conflicting OpenCV wheels
+requested by the pose packages. For CPU calibration and tests use just the dev requirements.
+
+```bash
+pip install -r requirements-dev.txt
+python calibrate.py --samples /home/jerry/tennis-work/samples --strips keypoints/strips.json --out out/step8
+python calibrate.py --samples /home/jerry/tennis-work/samples --points-dir results/step8 --out out/replay
+```
+
+The first command after installation refines the checked-in manual selections and writes
+one keypoint JSON per setup. The second reuses saved points. To replace a point, copy the
+JSONs, change its entry to e.g. `{"xy": [u, v], "method": "click"}` with native pixel coordinates
+from the top left, and pass that directory to `--points-dir`. Omit invisible points. The manifest
+maps setups to files. The decoder reads one image at a time and records the decoded PTS relative
+to video stream start, verifying it again for the overlay. A uses 5005 ms to avoid a player at
+the baseline, B–D use 0 ms.
+
+### Geometry, refinement and fit
+
+- [ITF Rules of Tennis, rule 1](https://www.itftennis.com/media/7221/2026-rules-of-tennis-english.pdf#page=5)
+  measures from outside paint edges. Each clip uses net centre at ground level as origin,
+  +x to the right looking from the near end, +y towards the far baseline, +z up, in metres.
+  Align the ends explicitly before combining opposite views. Post cap centres model the nominal
+  1.07 m cable height at 0.914 m beyond each doubles sideline.
+- Each strip in `keypoints/strips.json` is `[x0,y0,x1,y1,polarity]`, ordered along the increasing
+  major axis. Along the other axis, +1 selects a rising red-channel edge, −1 falling, 0 the midpoint
+  of both edges on the centre service line. Fit subpixel gradient peaks within ±5 px with a
+  robust straight line, then intersect lines. For caps, intersect the top with both sides and
+  take the midpoint. `strip_rms_px` measures scatter about each fitted line, separate from
+  calibration error.
+- Initialize each pose with `solvePnP`. Refine a centred, square-pixel initial camera with
+  `calibrateCamera` using B and C. Using just one off-plane point in OpenCV's initialization
+  gave below-ground cameras for A and D. SciPy then jointly minimizes all 34 point residuals
+  over four poses and shared f, cx, cy, k1, k2. For a measured ChArUco lens, pass
+  `fixed=(K, dist)` to `calibrate` for pose-only fitting. No ChArUco footage was available.
+- [results.json](results/step8/results.json) stores the shared matrix and OpenCV distortion
+  (k1, k2, p1, p2, k3), parameter uncertainties, poses and per-point errors. Project a court
+  point X using `R @ (X - position_m)` with `R = cv2.Rodrigues(rvec_rad)[0]`.
+
+## Tests
 
 ```bash
 pip install -r requirements-dev.txt
 pytest
 ```
 
-The tests cover the GO/NO-GO logic and report writing and need no GPU.
+The tests use synthetic calibration data and need no GPU or real clips.
 
 ## Versions
 
