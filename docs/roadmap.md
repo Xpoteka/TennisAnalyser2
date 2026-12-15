@@ -17,7 +17,7 @@ Every phase ends with something I can use on my phone, plus tests.
 - [ ] Step 2 – sample clips (4K60, both cameras, ≥ 2 heights) and labels (`analyzer/spike/LABELING.md`)
   - [x] 4 clips from 2026-10-04 (one camera, 4 positions, one low height) in Nextcloud
     `Dokumente/Tennis/Aufnahmen/Samples/` with `samples.json` (label ranges)
-  - [ ] labels
+  - [ ] labels – CVAT on the NAS (http://10.10.10.47:30180) has the tasks ready; export with `cvat_labels.py`
   - [ ] two-camera recording (simultaneous, both net posts visible, second height) – needed for part C
 - [x] Step 3 – pose runs (YOLO11-Pose, RTMPose; XPU + OpenVINO)
 - [x] Step 4 – ball runs (WASB, TrackNetV2, YOLO baseline)
