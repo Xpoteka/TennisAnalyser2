@@ -55,12 +55,12 @@ jobs:
 
   compose:
     runs-on: ubuntu-latest
+    env:
+      DB_PASSWORD: ci
     steps:
       - uses: actions/checkout@v4
       - name: Start all services
         run: docker compose up -d --build --wait --wait-timeout 300
-        env:
-          DB_PASSWORD: ci
       - name: Frontend proxies to backend, backend reaches Postgres
         run: |
           for i in $(seq 1 30); do
