@@ -185,7 +185,10 @@ def setup(cvat: Cvat, samples: dict[str, Any], image_quality: int) -> None:
     project = cvat.call("POST", "/api/projects", {"name": PROJECT, "labels": project_labels()})
     for spec in task_specs(samples):
         task = cvat.call("POST", "/api/tasks", {"name": spec["name"], "project_id": project["id"]})
+        # use_zip_chunks: full-resolution JPEGs. Without it CVAT shows a 960x540 H.264 preview in
+        # which a small ball can stay frozen for several frames.
         data = {"server_files": [spec["file"]], "image_quality": image_quality, "use_cache": True,
+                "use_zip_chunks": True,
                 **{k: spec[k] for k in ("start_frame", "stop_frame", "frame_filter") if k in spec}}
         result = cvat.wait(cvat.call("POST", f"/api/tasks/{task['id']}/data", data)["rq_id"])
         print(task["id"], spec["name"], result["status"], result.get("message") or "")

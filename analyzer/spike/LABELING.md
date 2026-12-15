@@ -38,6 +38,9 @@ There are four ball tasks; `2026-10-04_s02_B_0082_t46 ball` is the optional four
 frames from 0 inside each task. The export converts them back to the video's frame numbers, so
 ignore the frame number CVAT shows.
 
+The tasks show the full 3840×2160 frames (JPEG quality 95). Frames load a moment after you
+press F; wait until the picture has changed before you click.
+
 Workflow per task: open the job, label, **Save** (Ctrl+S) often. When the task is done, set the job
 state to **completed** (Menu → Change job state). Only completed tasks are exported.
 
