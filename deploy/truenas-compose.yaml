@@ -1,0 +1,51 @@
+# TrueNAS custom app "tennis-analyser-app": the full stack from the published images.
+# Create/update it from this file with DB_PASSWORD (and optionally TAG, DATA_DIR) filled in –
+# TrueNAS has no .env, so values are substituted before the YAML is handed to TrueNAS.
+# Never commit the filled-in version. Images: .github/workflows/service-images.yml.
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: tennis
+      POSTGRES_USER: tennis
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ${DATA_DIR:-/mnt/HDDs/tennis/app}/postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tennis -d tennis"]
+      interval: 5s
+      retries: 12
+    restart: unless-stopped
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.57
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333"]
+    volumes:
+      - ${DATA_DIR:-/mnt/HDDs/tennis/app}/seaweedfs:/data
+    restart: unless-stopped
+
+  backend:
+    image: ghcr.io/xpoteka/tennis-backend:${TAG:-main}
+    pull_policy: always
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/tennis
+      DB_USER: tennis
+      DB_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  analyzer:
+    image: ghcr.io/xpoteka/tennis-analyzer:${TAG:-main}
+    pull_policy: always
+    restart: unless-stopped
+
+  frontend:
+    image: ghcr.io/xpoteka/tennis-frontend:${TAG:-main}
+    pull_policy: always
+    ports:
+      - "${WEB_PORT:-8090}:80"
+    depends_on:
+      - backend
+    restart: unless-stopped

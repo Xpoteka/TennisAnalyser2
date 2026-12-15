@@ -1,5 +1,6 @@
 # Tennis Analyser – all services.  `docker compose up -d`, then open http://<host>:${WEB_PORT:-8090}
-# Settings come from .env (see .env.example). The GPU spike has its own compose file in analyzer/spike/.
+# Settings come from .env (see .env.example). Without --build the published images are pulled
+# (TAG picks one, default main); TrueNAS uses deploy/truenas-compose.yaml. The GPU spike has its own compose file in analyzer/spike/.
 name: tennis-analyser
 
 services:
@@ -26,6 +27,7 @@ services:
 
   backend:
     build: ./backend
+    image: ghcr.io/xpoteka/tennis-backend:${TAG:-main}
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/tennis
       DB_USER: tennis
@@ -37,10 +39,12 @@ services:
 
   analyzer:
     build: ./analyzer
+    image: ghcr.io/xpoteka/tennis-analyzer:${TAG:-main}
     restart: unless-stopped
 
   frontend:
     build: ./frontend
+    image: ghcr.io/xpoteka/tennis-frontend:${TAG:-main}
     ports:
       - "${WEB_PORT:-8090}:80"
     depends_on:
